@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Categories\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -20,6 +21,11 @@ class CategoriesTable
                 TextColumn::make('name')
                     ->searchable(),
                 IconColumn::make('is_expense')
+                    ->label('Tipe')
+                    ->trueIcon(Heroicon::ArrowUpCircle)
+                    ->trueColor('danger')
+                    ->falseIcon(Heroicon::ArrowDownCircle)
+                    ->falseColor('success')
                     ->boolean(),
                 TextColumn::make('created_at')
                     ->dateTime()

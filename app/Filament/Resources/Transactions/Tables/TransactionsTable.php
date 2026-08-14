@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Transactions\Tables;
 
+use App\Models\Transaction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -16,25 +18,29 @@ class TransactionsTable
     {
         return $table
             ->columns([
-                TextColumn::make('name')
+                ImageColumn::make('category.image'),
+                TextColumn::make('category.name')
+                    ->description(fn(Transaction $record): string => $record->name)
+                    ->label('Transaksi')
                     ->searchable(),
                 IconColumn::make('category.is_expense')
                     ->label('Pengeluaran')
+                    ->trueIcon(Heroicon::ArrowUpCircle)
+                    ->trueColor('danger')
+                    ->falseColor('success')
+                    ->falseIcon(Heroicon::ArrowDownCircle)
                     ->boolean(),
-                TextColumn::make('category.name')
-                    ->numeric()
-                    ->sortable(),
                 TextColumn::make('date')
                     ->date()
+                    ->label('Tanggal')
                     ->sortable(),
                 TextColumn::make('amount')
                     ->numeric()
+                    ->money('IDR', locale: 'id')
                     ->sortable(),
-                ImageColumn::make('image'),
                 TextColumn::make('created_at')
                     ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->sortable(),
                 TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable()
