@@ -19,7 +19,7 @@ class TransactionForm
                 Select::make('category_id')
                     ->relationship('category', 'name')
                     ->required(),
-                DatePicker::make('date')
+                DatePicker::make('date_transaction')
                     ->required(),
                 TextInput::make('amount')
                     ->required()

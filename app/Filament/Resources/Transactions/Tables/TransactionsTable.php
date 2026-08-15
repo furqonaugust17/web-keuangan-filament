@@ -30,7 +30,7 @@ class TransactionsTable
                     ->falseColor('success')
                     ->falseIcon(Heroicon::ArrowDownCircle)
                     ->boolean(),
-                TextColumn::make('date')
+                TextColumn::make('date_transaction')
                     ->date()
                     ->label('Tanggal')
                     ->sortable(),
