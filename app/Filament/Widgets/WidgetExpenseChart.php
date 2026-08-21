@@ -18,8 +18,13 @@ class WidgetExpenseChart extends ChartWidget
 
     protected function getData(): array
     {
-        $startDate = ! is_null($this->filters['startDate'] ?? null) ? Carbon::parse($this->filters['startDate']) : null;
-        $endDate = ! is_null($this->filters['endDate'] ?? null) ? Carbon::parse($this->filters['endDate']) : null;
+        $startDate = ! is_null($this->filters['startDate'] ?? null)
+            ? Carbon::parse($this->filters['startDate'])
+            : now()->startOfMonth();
+
+        $endDate = ! is_null($this->filters['endDate'] ?? null)
+            ? Carbon::parse($this->filters['endDate'])
+            : now()->endOfMonth();
 
         $data = Trend::query(Transaction::expenses())
             ->between(
