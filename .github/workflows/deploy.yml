@@ -1,0 +1,101 @@
+name: Deploy to Production VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Run Automated Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, mysql, bcmath, curl
+          coverage: none
+
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Install Composer Dependencies
+        run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
+
+      - name: Prepare Environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Execute Tests
+        run: php artisan test
+
+  deploy:
+    name: Deploy to VPS
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Execute Remote SSH Commands
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script_stop: true
+          script: |
+            set -e
+            echo "🚀 Starting Deployment on VPS..."
+            cd ${{ secrets.DEPLOY_PATH }}
+
+            echo "📦 Activating Maintenance Mode..."
+            php artisan down --retry=60 || true
+
+            echo "📥 Pulling Latest Changes from Git..."
+            git reset --hard HEAD
+            git pull origin main
+
+            echo "🔧 Installing Composer Dependencies (Production)..."
+            composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+            echo "🎨 Building Frontend Assets with Vite..."
+            if command -v npm &> /dev/null; then
+                npm ci || npm install
+                npm run build
+            else
+                echo "⚠️ NPM not found, skipping asset build on server."
+            fi
+
+            echo "🗄️ Running Database Migrations..."
+            php artisan migrate --force
+
+            echo "⚡ Optimizing Laravel & Caching..."
+            php artisan optimize:clear
+            php artisan config:cache
+            php artisan route:cache
+            php artisan view:cache
+            php artisan event:cache
+
+            echo "🔗 Creating Storage Link..."
+            php artisan storage:link || true
+
+            echo "🔒 Setting Permissions..."
+            chmod -R 775 storage bootstrap/cache || true
+
+            echo "🔄 Restarting Queue Workers..."
+            php artisan queue:restart || true
+
+            echo "✅ Disabling Maintenance Mode..."
+            php artisan up
+
+            echo "🎉 Deployment Completed Successfully!"
