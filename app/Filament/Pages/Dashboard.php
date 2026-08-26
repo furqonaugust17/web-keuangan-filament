@@ -14,6 +14,8 @@ class Dashboard extends BaseDashboard
 {
     use HasFiltersForm;
 
+    protected static ?string $title = 'Ringkasan Keuangan';
+
     public function filtersForm(Schema $schema): Schema
     {
         return $schema

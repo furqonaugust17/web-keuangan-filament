@@ -22,13 +22,25 @@ class StatsOverview extends StatsOverviewWidget
             ? Carbon::parse($this->filters['endDate'])
             : now()->endOfMonth();
 
-        $pemasukan = Transaction::incomes()->whereBetween('date_transaction', [$startDate, $endDate])->sum('amount');
-        $pengeluaran = Transaction::expenses()->whereBetween('date_transaction', [$startDate, $endDate])->sum('amount');
+        $pemasukan = (int) Transaction::incomes()->whereBetween('date_transaction', [$startDate, $endDate])->sum('amount');
+        $pengeluaran = (int) Transaction::expenses()->whereBetween('date_transaction', [$startDate, $endDate])->sum('amount');
+        $selisih = $pemasukan - $pengeluaran;
+
         return [
-            Stat::make('Total Pemasukan', 'Rp. ' . $pemasukan)
+            Stat::make('Total Pemasukan', 'Rp ' . number_format($pemasukan, 0, ',', '.'))
+                ->description('Total arus kas masuk')
+                ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->color('success'),
-            Stat::make('Total Pengeluaran', 'Rp. ' .  $pengeluaran),
-            Stat::make('Selisih', 'Rp. ' .  $pemasukan - $pengeluaran),
+
+            Stat::make('Total Pengeluaran', 'Rp ' . number_format($pengeluaran, 0, ',', '.'))
+                ->description('Total arus kas keluar')
+                ->descriptionIcon('heroicon-m-arrow-trending-down')
+                ->color('danger'),
+
+            Stat::make('Selisih (Saldo Bersih)', 'Rp ' . number_format($selisih, 0, ',', '.'))
+                ->description($selisih >= 0 ? 'Surplus keuangan' : 'Defisit keuangan')
+                ->descriptionIcon($selisih >= 0 ? 'heroicon-m-banknotes' : 'heroicon-m-exclamation-triangle')
+                ->color($selisih >= 0 ? 'success' : 'danger'),
         ];
     }
 }
